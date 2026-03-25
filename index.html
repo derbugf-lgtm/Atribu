@@ -1,0 +1,221 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RPG Multi-Char Sheet PRO</title>
+    <style>
+        :root {
+            --gold: #d4af37; --bg: #0f0f0f; --card: #1a1a1a;
+            --input-bg: #121212; --text: #e0e0e0; --border: #333;
+            --accent: #222; --danger: #e74c3c; --success: #27ae60;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; margin: 0; padding: 10px; font-size: 14px; padding-bottom: 80px; }
+        
+        .char-selector { display: flex; gap: 8px; margin-bottom: 15px; justify-content: center; position: sticky; top: 0; z-index: 110; background: var(--bg); padding: 5px; }
+        .tab-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 1rem; flex-grow: 1; text-align: center; }
+        .tab-btn.active { background: var(--gold); color: black; border-color: var(--gold); }
+
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .section { background: var(--card); padding: 12px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 10px; }
+        h2 { color: var(--gold); font-size: 0.95rem; text-transform: uppercase; margin: 0 0 10px; border-bottom: 1px solid #333; padding-bottom: 5px; display: flex; justify-content: space-between; align-items: center; }
+        
+        .field { width: 100%; background: var(--input-bg); border: 1px solid var(--border); color: white; padding: 10px; border-radius: 6px; margin-bottom: 5px; outline: none; font-size: 1.1rem; }
+        
+        /* СТИЛИ ДЛЯ АТРИБУТОВ С СУММОЙ */
+        .attr-row { display: flex; align-items: center; justify-content: space-between; background: var(--accent); padding: 8px 12px; border-radius: 8px; margin-bottom: 8px; gap: 5px; }
+        .attr-label { font-weight: bold; min-width: 40px; color: var(--text); }
+        .calc-group { display: flex; align-items: center; gap: 4px; }
+        .calc-inp { width: 45px; background: #000; border: 1px solid #444; color: #fff; text-align: center; padding: 6px 0; border-radius: 4px; font-size: 1rem; }
+        .calc-res { width: 50px; background: #000; border: 1px solid var(--gold); color: var(--gold); text-align: center; padding: 6px 0; border-radius: 4px; font-weight: bold; font-size: 1.1rem; }
+        .calc-sym { color: var(--gold); font-weight: bold; }
+
+        /* ЭКИПИРОВКА */
+        .equip-item { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #333; }
+        .equip-label { font-size: 1.1rem; color: var(--gold); font-weight: bold; display: block; margin-bottom: 5px; text-transform: uppercase; }
+        .equip-main-row { display: flex; gap: 5px; align-items: center; margin-bottom: 4px; }
+        .eq-mod { width: 50px; text-align: center; font-weight: bold; color: var(--success); border: 1px solid var(--border); background: #000; border-radius: 4px; padding: 8px 2px; }
+        .eq-name { flex: 1; border: 1px solid var(--border); background: var(--input-bg); color: #fff; padding: 8px; border-radius: 4px; font-size: 1rem; }
+        .eq-price { width: 80px; text-align: center; border: 1px solid var(--gold); background: #000; color: var(--gold); padding: 8px 2px; border-radius: 4px; font-size: 0.9rem; }
+        .eq-effect { width: 100%; border: 1px solid #444; background: #111; color: #aaa; padding: 6px 10px; border-radius: 4px; font-size: 0.9rem; font-style: italic; }
+
+        .row { display: flex; align-items: center; justify-content: space-between; background: var(--accent); padding: 8px 12px; border-radius: 8px; margin-bottom: 8px; }
+        .btn-ctrl { background: #444; color: white; border: none; width: 38px; height: 38px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 1.3rem; }
+        
+        .io-panel { position: fixed; bottom: 0; left: 0; width: 100%; background: #111; padding: 10px; border-top: 2px solid var(--gold); display: flex; gap: 10px; z-index: 200; }
+        .io-btn { flex: 1; padding: 12px; border-radius: 6px; border: none; font-weight: bold; cursor: pointer; font-size: 0.8rem; text-transform: uppercase; }
+        .export-btn { background: var(--success); color: white; }
+        .import-btn { background: #3498db; color: white; }
+
+        @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="char-selector">
+    <div class="tab-btn active" onclick="switchChar('main')">Гл</div>
+    <div class="tab-btn" onclick="switchChar('1')">1</div>
+    <div class="tab-btn" onclick="switchChar('2')">2</div>
+    <div class="tab-btn" onclick="switchChar('3')">3</div>
+    <div class="tab-btn" onclick="switchChar('pet')">Пит</div>
+</div>
+
+<div class="grid">
+    <div class="col">
+        <div class="section">
+            <h2>ПЕРСОНАЖ 👤</h2>
+            <input type="text" id="name" class="field" placeholder="Имя героя..." oninput="upd('name', this.value)">
+            <div style="display: grid; grid-template-columns: 3fr 1fr; gap: 10px;">
+                <input type="text" id="class" class="field" placeholder="Класс..." oninput="upd('class', this.value)">
+                <input type="number" id="lvl" class="field" placeholder="Ур." oninput="upd('lvl', this.value)">
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>АТРИБУТЫ</h2>
+            <div id="attrContainer">
+                <div class="row"><span>ОЗ</span><div style="display:flex; align-items:center"><button class="btn-ctrl" onclick="modAttr('оз',-1)">-</button><span id="at-оз" style="width:40px; text-align:center; font-weight:bold; color:var(--gold); font-size:1.3rem">0</span><button class="btn-ctrl" onclick="modAttr('оз',1)">+</button></div></div>
+                
+                <div class="attr-row">
+                    <span class="attr-label">АТК</span>
+                    <div class="calc-group">
+                        <input type="number" class="calc-inp" id="atk-b" placeholder="0" oninput="calcAttr('atk')">
+                        <span class="calc-sym">+</span>
+                        <input type="number" class="calc-inp" id="atk-m" placeholder="0" oninput="calcAttr('atk')">
+                        <span class="calc-sym">=</span>
+                        <input type="text" class="calc-res" id="at-атк" readonly value="0">
+                    </div>
+                </div>
+
+                <div class="attr-row">
+                    <span class="attr-label">ЗАЩ</span>
+                    <div class="calc-group">
+                        <input type="number" class="calc-inp" id="def-b" placeholder="0" oninput="calcAttr('def')">
+                        <span class="calc-sym">+</span>
+                        <input type="number" class="calc-inp" id="def-m" placeholder="0" oninput="calcAttr('def')">
+                        <span class="calc-sym">=</span>
+                        <input type="text" class="calc-res" id="at-защ" readonly value="0">
+                    </div>
+                </div>
+
+                <div class="row"><span>ОМ</span><div style="display:flex; align-items:center"><button class="btn-ctrl" onclick="modAttr('ом',-1)">-</button><span id="at-ом" style="width:40px; text-align:center; font-weight:bold; color:var(--gold); font-size:1.3rem">0</span><button class="btn-ctrl" onclick="modAttr('ом',1)">+</button></div></div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>ХАРАКТЕРИСТИКИ</h2>
+            <div id="statList"></div>
+        </div>
+    </div>
+
+    <div class="col">
+        <div class="section">
+            <h2>ЭКИПИРОВКА</h2>
+            <div id="equipList"></div>
+        </div>
+    </div>
+</div>
+
+<div class="io-panel">
+    <button class="io-btn export-btn" onclick="exportData()">💾 Сохранить</button>
+    <button class="io-btn import-btn" onclick="document.getElementById('importFile').click()">📂 Загрузить</button>
+    <input type="file" id="importFile" style="display:none" onchange="importData(this)">
+</div>
+
+<script>
+    const slots = ['Оружие 1','Оружие 2','Доспех','Амулет','Артефакт','Разное'];
+    const sKeys = ['сил','лов','инт','хар'];
+    
+    let curId = 'main';
+    let allChars = JSON.parse(localStorage.getItem('rpg_v3_calc')) || {
+        main: createNewChar(), '1': createNewChar(), '2': createNewChar(), '3': createNewChar(), 'pet': createNewChar()
+    };
+
+    function createNewChar() {
+        return {
+            name:'', class:'', lvl:1, stats:{сил:10, лов:10, инт:10, хар:10}, 
+            attrs:{оз:0, атк:0, атк_b:0, атк_m:0, защ:0, защ_b:0, защ_m:0, ом:0},
+            equip:{}, img:''
+        };
+    }
+
+    function init() {
+        document.getElementById('statList').innerHTML = sKeys.map(k => `
+            <div class="row"><span>${k.toUpperCase()}</span><div style="display:flex; align-items:center"><button class="btn-ctrl" onclick="modStat('${k}',-1)">-</button><span id="st-${k}" style="width:40px; text-align:center; font-weight:bold; color:var(--gold); font-size:1.3rem">0</span><button class="btn-ctrl" onclick="modStat('${k}',1)">+</button></div></div>
+        `).join('');
+        
+        document.getElementById('equipList').innerHTML = slots.map(s => `
+            <div class="equip-item">
+                <label class="equip-label">${s}</label>
+                <div class="equip-main-row">
+                    <input type="text" class="eq-mod" placeholder="+0" maxlength="3" id="eq-mod-${s}" oninput="updEqComp('${s}', 'mod', this.value)">
+                    <input type="text" class="eq-name" placeholder="Предмет..." id="eq-name-${s}" oninput="updEqComp('${s}', 'name', this.value)">
+                    <input type="text" class="eq-price" placeholder="Цена" id="eq-price-${s}" oninput="updEqComp('${s}', 'price', this.value)">
+                </div>
+                <input type="text" class="eq-effect" placeholder="Эффект" id="eq-eff-${s}" oninput="updEqComp('${s}', 'eff', this.value)">
+            </div>
+        `).join('');
+        render();
+    }
+
+    function calcAttr(type) {
+        const c = allChars[curId].attrs;
+        if(type === 'atk') {
+            const b = parseInt(document.getElementById('atk-b').value) || 0;
+            const m = parseInt(document.getElementById('atk-m').value) || 0;
+            c.атк_b = b; c.атк_m = m; c.атк = b + m;
+            document.getElementById('at-атк').value = c.атк;
+        } else {
+            const b = parseInt(document.getElementById('def-b').value) || 0;
+            const m = parseInt(document.getElementById('def-m').value) || 0;
+            c.защ_b = b; c.защ_m = m; c.защ = b + m;
+            document.getElementById('at-защ').value = c.защ;
+        }
+        save();
+    }
+
+    function render() {
+        const c = allChars[curId];
+        document.getElementById('name').value = c.name;
+        document.getElementById('class').value = c.class;
+        document.getElementById('lvl').value = c.lvl;
+
+        sKeys.forEach(k => document.getElementById(`st-${k}`).innerText = c.stats[k]);
+        document.getElementById('at-оз').innerText = c.attrs.оз;
+        document.getElementById('at-ом').innerText = c.attrs.ом;
+        
+        // Поля формул
+        document.getElementById('atk-b').value = c.attrs.атк_b || 0;
+        document.getElementById('atk-m').value = c.attrs.атк_m || 0;
+        document.getElementById('at-атк').value = c.attrs.атк || 0;
+        
+        document.getElementById('def-b').value = c.attrs.защ_b || 0;
+        document.getElementById('def-m').value = c.attrs.защ_m || 0;
+        document.getElementById('at-защ').value = c.attrs.защ || 0;
+
+        slots.forEach(s => {
+            const data = c.equip[s] || {mod:'', name:'', price:'', eff:''};
+            document.getElementById(`eq-mod-${s}`).value = data.mod || '';
+            document.getElementById(`eq-name-${s}`).value = data.name || '';
+            document.getElementById(`eq-price-${s}`).value = data.price || '';
+            document.getElementById(`eq-eff-${s}`).value = data.eff || '';
+        });
+    }
+
+    function switchChar(id) { curId = id; render(); document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active')); event.target.classList.add('active'); }
+    function upd(k, v) { allChars[curId][k] = v; save(); }
+    function modStat(k, v) { allChars[curId].stats[k] += v; render(); save(); }
+    function modAttr(k, v) { allChars[curId].attrs[k] += v; render(); save(); }
+    function updEqComp(slot, key, val) { if(!allChars[curId].equip[slot]) allChars[curId].equip[slot] = {}; allChars[curId].equip[slot][key] = val; save(); }
+    function save() { localStorage.setItem('rpg_v3_calc', JSON.stringify(allChars)); }
+    function exportData() {
+        const blob = new Blob([JSON.stringify(allChars)], {type: 'application/json'});
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'char_save.json'; a.click();
+    }
+
+    init();
+</script>
+</body>
+</html>
